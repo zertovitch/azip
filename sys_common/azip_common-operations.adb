@@ -634,7 +634,8 @@ package body AZip_Common.Operations is
                 '2' => LZMA_Method'Last,
                 '3' => BZip2_Method'Last,
                 '4' => Deflation_Method'Last,
-                '5' => Deflate_R));
+                '5' => Deflate_R,
+                '6' => PPMd_Method'Last));
 
       begin
         for digit in compression_approach'Range loop

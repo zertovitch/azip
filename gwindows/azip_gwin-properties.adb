@@ -65,31 +65,32 @@ procedure AZip_GWin.Properties (Window : in out MDI_Child.MDI_Child_Type) is
     Show_List;
   end Box_Show_all_Formats_clicked;
 
-  procedure Action (
-      name             : String; -- 'name' is compressed entry's name
-      file_index       : Zip_Streams.ZS_Index_Type;
-      comp_size        : Zip_64_Data_Size_Type;
-      uncomp_size      : Zip_64_Data_Size_Type;
-      crc_32           : Unsigned_32;
-      date_time        : Time;
-      method           : PKZip_Format;
-      name_encoding    : Zip_Name_Encoding;
-      read_only        : Boolean;
-      encrypted_2_x    : Boolean; -- PKZip 2.x encryption
-      user_code        : in out Integer
-    )
+  procedure Action
+    (name                    : in     String;  --  'name' is compressed entry's name
+     file_index              : in     Zip_Streams.ZS_Index_Type;
+     comp_size               : in     Zip_64_Data_Size_Type;
+     uncomp_size             : in     Zip_64_Data_Size_Type;
+     crc_32                  : in     Unsigned_32;
+     date_time               : in     Time;
+     compression_format      : in     PKZip_Format;
+     compression_format_code : in     Natural;
+     name_encoding           : in     Zip_Name_Encoding;
+     read_only               : in     Boolean;
+     encrypted_2_x           : in     Boolean;
+     user_code               : in out Integer)
   is
-  pragma Unreferenced (user_code, encrypted_2_x, read_only, name_encoding, date_time, crc_32, file_index, name);
+  pragma Unreferenced
+    (user_code, encrypted_2_x, read_only, compression_format_code, name_encoding, date_time, crc_32, file_index, name);
   begin
     total_uncompressed := total_uncompressed + Unsigned_64 (uncomp_size);
     total_compressed   := total_compressed   + comp_size;
-    uncompressed_per_method (method) := uncompressed_per_method (method) + Unsigned_64 (uncomp_size);
-    compressed_per_method (method)   := compressed_per_method (method) + comp_size;
-    files_per_method (method)        := files_per_method (method) + 1;
+    uncompressed_per_method (compression_format) := uncompressed_per_method (compression_format) + Unsigned_64 (uncomp_size);
+    compressed_per_method (compression_format)   := compressed_per_method (compression_format) + comp_size;
+    files_per_method (compression_format)        := files_per_method (compression_format) + 1;
   end Action;
-  --
+
   procedure Gather_Stats is new Traverse_Verbose (Action);
-  --
+
 begin
   box.Create_Full_Dialog (Window);
   box.Text ("Properties for archive: " & Simple_Name (GU2G (Window.ID.short_name)));

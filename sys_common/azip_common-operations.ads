@@ -155,13 +155,12 @@ package AZip_Common.Operations is
   -- Some goodies --
   ------------------
 
-  procedure Copy_user_codes (from : Zip.Zip_Info; to : in out Zip.Zip_Info);
+  procedure Copy_User_Codes (from : Zip.Zip_Info; to : in out Zip.Zip_Info);
 
-  procedure Set_user_codes (info : in out Zip.Zip_Info; code : Integer);
+  procedure Set_User_Codes (info : in out Zip.Zip_Info; code : Integer);
 
-  procedure Count_test_totals (
-    archive : Zip.Zip_Info;
-    count_ok, count_ko, count_nt : out Natural
-  );
+  procedure Count_Test_Totals
+    (archive : Zip.Zip_Info;
+     count_ok, count_ko, count_nt : out Natural);
 
 end AZip_Common.Operations;

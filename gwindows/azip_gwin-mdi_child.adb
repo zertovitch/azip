@@ -239,17 +239,18 @@ package body AZip_GWin.MDI_Child is
       result_code : array (0 .. max_entries - 1) of Integer;
       --
       procedure Process_Row
-        (name_8_bit        : String; -- 'name' is compressed entry's name, with Zip encoding
-         file_index        : Zip_Streams.ZS_Index_Type;
-         entry_comp_size   : Zip_64_Data_Size_Type;
-         entry_uncomp_size : Zip_64_Data_Size_Type;
-         crc_32            : Interfaces.Unsigned_32;
-         entry_date_time   : Zip_Streams.Time;
-         method            : PKZip_Format;
-         name_encoding     : Zip_Name_Encoding;
-         read_only         : Boolean;
-         encrypted_2_x     : Boolean; -- PKZip 2.x encryption
-         entry_user_code   : in out Integer)
+        (name_8_bit              : in     String;  --  'name' is compressed entry's name, with Zip encoding
+         file_index              : in     Zip_Streams.ZS_Index_Type;
+         entry_comp_size         : in     Zip_64_Data_Size_Type;
+         entry_uncomp_size       : in     Zip_64_Data_Size_Type;
+         crc_32                  : in     Interfaces.Unsigned_32;
+         entry_date_time         : in     Zip_Streams.Time;
+         compression_format      : in     PKZip_Format;
+         compression_format_code : in     Natural;
+         name_encoding           : in     Zip_Name_Encoding;
+         read_only               : in     Boolean;
+         encrypted_2_x           : in     Boolean;
+         entry_user_code         : in out Integer)
       is
         pragma Unreferenced (file_index);
         name : constant UTF_16_String := To_UTF_16 (name_8_bit, name_encoding);
@@ -346,23 +347,21 @@ package body AZip_GWin.MDI_Child is
             --
             Lst.Item_Data (
               row,
-              new LV_Payload'(
-                index_before_sorting => row,
-                name                 => To_Unbounded_Wide_String (the_simple_name),
-                extension            => To_Unbounded_Wide_String (the_ext),
-                path                 => To_Unbounded_Wide_String (the_path),
-                uncompressed_size    => Interfaces.Integer_64 (entry_uncomp_size),
-                compressed_size      => Interfaces.Integer_64 (entry_comp_size),
-                crc_32               => crc_32,
-                date_time            => entry_date_time,
-                format               => method,
-                name_encoding        => name_encoding,
-                read_only            => read_only,
-                ratio                => compression_ratio,
-                result_code          => entry_user_code  --  Updated elsewhere if need = results_refresh
-              )
-            );
-            --
+              new LV_Payload'
+                (index_before_sorting => row,
+                 name                 => To_Unbounded_Wide_String (the_simple_name),
+                 extension            => To_Unbounded_Wide_String (the_ext),
+                 path                 => To_Unbounded_Wide_String (the_path),
+                 uncompressed_size    => Interfaces.Integer_64 (entry_uncomp_size),
+                 compressed_size      => Interfaces.Integer_64 (entry_comp_size),
+                 crc_32               => crc_32,
+                 date_time            => entry_date_time,
+                 format               => compression_format,
+                 name_encoding        => name_encoding,
+                 read_only            => read_only,
+                 ratio                => compression_ratio,
+                 result_code          => entry_user_code));  --  Updated elsewhere if need = results_refresh
+
             Lst.Set_Sub_Item (the_ext, row, cidx (FType) - 1);
             begin
               Lst.Set_Sub_Item (S2G (Zip_time_display (entry_date_time)), row, cidx (Modified) - 1);
@@ -376,7 +375,12 @@ package body AZip_GWin.MDI_Child is
             Lst.Set_Sub_Item (File_Size_Image (entry_uncomp_size), row, cidx (Size) - 1);
             Lst.Set_Sub_Item (File_Size_Image (entry_comp_size), row, cidx (Packed) - 1);
             Lst.Set_Sub_Item (Ratio_pct_Image (entry_comp_size, entry_uncomp_size), row, cidx (Ratio) - 1);
-            Lst.Set_Sub_Item (S2G (Zip.Image (method)), row, cidx (Format) - 1);
+            Lst.Set_Sub_Item
+              (S2G
+                 (Zip.Image (compression_format) &
+                  (if compression_format = unknown then ", code:" & compression_format_code'Image else "")),
+               row,
+               cidx (Format) - 1);
             Lst.Set_Sub_Item (Hexadecimal_32 (crc_32), row, cidx (CRC32) - 1);
             if simple_name_idx > name'First then
               Lst.Set_Sub_Item (the_path, row, cidx (Path) - 1);
@@ -1235,8 +1239,8 @@ package body AZip_GWin.MDI_Child is
     Load_insensitive_if_possible (new_zif, To_UTF_8 (GU2G (Window.ID.file_name)));
     if Zip.Is_loaded (Window.zif) then
       if copy_codes then
-        Set_user_codes (new_zif, appended);
-        Copy_user_codes (Window.zif, new_zif);  --  Copy `replaced` labels from old archive's info
+        Set_User_Codes (new_zif, appended);
+        Copy_User_Codes (Window.zif, new_zif);  --  Copy `replaced` labels from old archive's info
       end if;
     end if;
     Window.zif := new_zif;
@@ -1658,7 +1662,7 @@ package body AZip_GWin.MDI_Child is
        operation   => Test,
        return_code => return_code);
 
-    Count_test_totals (Window.zif, count_ok, count_ko, count_nt);
+    Count_Test_Totals (Window.zif, count_ok, count_ko, count_nt);
     if count_nt > 0 then
       null;  --  operation cancelled, nothing to say
     elsif count_ko = 0 then

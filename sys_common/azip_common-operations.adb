@@ -197,35 +197,38 @@ package body AZip_Common.Operations is
     end case;
   end Description;
 
-  procedure Copy_user_codes (from : Zip.Zip_Info; to : in out Zip.Zip_Info) is
-    procedure Copy_user_code (
-      entry_full_name  : String;
-      file_index       : Zip_Streams.ZS_Index_Type;
-      comp_size        : Zip.Zip_64_Data_Size_Type;
-      uncomp_size      : Zip.Zip_64_Data_Size_Type;
-      crc_32           : Interfaces.Unsigned_32;
-      date_time        : Zip.Time;
-      method           : Zip.PKZip_Format;
-      name_encoding    : Zip.Zip_Name_Encoding;
-      read_only        : Boolean;
-      encrypted_2_x    : Boolean; -- PKZip 2.x encryption
-      user_code_from   : in out Integer
-    )
+  procedure Copy_User_Codes (from : Zip.Zip_Info; to : in out Zip.Zip_Info) is
+
+    procedure Copy_user_code
+      (entry_full_name         : in     String;
+       file_index              : in     Zip_Streams.ZS_Index_Type;
+       comp_size               : in     Zip.Zip_64_Data_Size_Type;
+       uncomp_size             : in     Zip.Zip_64_Data_Size_Type;
+       crc_32                  : in     Interfaces.Unsigned_32;
+       date_time               : in     Zip.Time;
+       compression_format      : in     Zip.PKZip_Format;
+       compression_format_code : in     Natural;
+       name_encoding           : in     Zip.Zip_Name_Encoding;
+       read_only               : in     Boolean;
+       encrypted_2_x           : in     Boolean;
+       user_code_from          : in out Integer)
     is
-    pragma Unreferenced (file_index, comp_size, uncomp_size, crc_32, date_time, method, name_encoding, read_only, encrypted_2_x);
+    pragma Unreferenced
+      (file_index, comp_size, uncomp_size, crc_32, date_time,
+       compression_format, compression_format_code, name_encoding, read_only, encrypted_2_x);
     begin
       Zip.Set_User_Code (to, entry_full_name, user_code_from);
     exception
       when Zip.Entry_name_not_found =>
         null;  --  Nothing bad: 'name' is a directory name that was skipped on recompression.
     end Copy_user_code;
-    --
+
     procedure Do_it is new Zip.Traverse_Verbose (Copy_user_code);
   begin
     Do_it (from);
-  end Copy_user_codes;
+  end Copy_User_Codes;
 
-  procedure Set_user_codes (info : in out Zip.Zip_Info; code : Integer) is
+  procedure Set_User_Codes (info : in out Zip.Zip_Info; code : Integer) is
     procedure Set_same_user_code (entry_full_name : String) is
     begin
       Zip.Set_User_Code (info, entry_full_name, code);
@@ -233,7 +236,7 @@ package body AZip_Common.Operations is
     procedure Do_it is new Zip.Traverse (Set_same_user_code);
   begin
     Do_it (info);
-  end Set_user_codes;
+  end Set_User_Codes;
 
   function U16 (Source : UTF_16_String) return UTF_16_Unbounded_String
     renames Ada.Strings.Wide_Unbounded.To_Unbounded_Wide_String;
@@ -479,19 +482,20 @@ package body AZip_Common.Operations is
     --  Action for entry 'name' in current archive being traversed.
     --
     procedure Action_1_Entry
-      (entry_full_name  :        String;
-       file_index       :        Zip_Streams.ZS_Index_Type;
-       comp_size        :        Zip.Zip_64_Data_Size_Type;
-       uncomp_size      :        Zip.Zip_64_Data_Size_Type;
-       crc_32           :        Interfaces.Unsigned_32;
-       date_time        :        Zip.Time;
-       method           :        Zip.PKZip_Format;
-       name_encoding    :        Zip.Zip_Name_Encoding;
-       read_only        :        Boolean;
-       encrypted_2_x    :        Boolean;  --  PKZip 2.x encryption
-       entry_user_code  : in out Integer)
+      (entry_full_name         : in     String;
+       file_index              : in     Zip_Streams.ZS_Index_Type;
+       comp_size               : in     Zip.Zip_64_Data_Size_Type;
+       uncomp_size             : in     Zip.Zip_64_Data_Size_Type;
+       crc_32                  : in     Interfaces.Unsigned_32;
+       date_time               : in     Zip.Time;
+       compression_format      : in     Zip.PKZip_Format;
+       compression_format_code : in     Natural;
+       name_encoding           : in     Zip.Zip_Name_Encoding;
+       read_only               : in     Boolean;
+       encrypted_2_x           : in     Boolean;
+       entry_user_code         : in out Integer)
     is
-      pragma Unreferenced (method, read_only, encrypted_2_x);
+      pragma Unreferenced (compression_format, compression_format_code, read_only, encrypted_2_x);
       name_utf_16 : constant UTF_16_String := To_UTF_16 (entry_full_name, name_encoding);
       name_utf_8_as_in_archive : constant UTF_8_String := To_UTF_8 (name_utf_16);
       name_utf_8_with_extra_folder : constant UTF_8_String := Add_extract_directory (entry_full_name, name_encoding);
@@ -1224,29 +1228,28 @@ package body AZip_Common.Operations is
     return nn;
   end Cleanup_File_Name;
 
-  procedure Count_test_totals (
-    archive : Zip.Zip_Info;
-    count_ok, count_ko, count_nt : out Natural
-  )
+  procedure Count_Test_Totals
+    (archive : Zip.Zip_Info;
+     count_ok, count_ko, count_nt : out Natural)
   is
-    procedure Action (
-      name             : String; -- 'name' is compressed entry's full name
-      file_index       : Zip_Streams.ZS_Index_Type;
-      comp_size        : Zip.Zip_64_Data_Size_Type;
-      uncomp_size      : Zip.Zip_64_Data_Size_Type;
-      crc_32           : Interfaces.Unsigned_32;
-      date_time        : Zip.Time;
-      method           : Zip.PKZip_Format;
-      name_encoding    : Zip.Zip_Name_Encoding;
-      read_only        : Boolean;
-      encrypted_2_x    : Boolean; -- PKZip 2.x encryption
-      user_code        : in out Integer
-    )
+    procedure Action
+      (entry_full_name         : in     String;
+       file_index              : in     Zip_Streams.ZS_Index_Type;
+       comp_size               : in     Zip.Zip_64_Data_Size_Type;
+       uncomp_size             : in     Zip.Zip_64_Data_Size_Type;
+       crc_32                  : in     Interfaces.Unsigned_32;
+       date_time               : in     Zip.Time;
+       compression_format      : in     Zip.PKZip_Format;
+       compression_format_code : in     Natural;
+       name_encoding           : in     Zip.Zip_Name_Encoding;
+       read_only               : in     Boolean;
+       encrypted_2_x           : in     Boolean;
+       user_code               : in out Integer)
     is
-    pragma Unreferenced (
-      name, file_index, comp_size, uncomp_size, crc_32,
-      date_time, method, name_encoding, read_only,
-      encrypted_2_x);
+    pragma Unreferenced
+      (entry_full_name, file_index, comp_size, uncomp_size, crc_32,
+       date_time, compression_format, compression_format_code, name_encoding, read_only,
+       encrypted_2_x);
     begin
       case user_code is
         when success => count_ok := count_ok + 1;
@@ -1260,6 +1263,6 @@ package body AZip_Common.Operations is
     count_ko := 0;
     count_nt := 0;
     Count_Totals (archive);
-  end Count_test_totals;
+  end Count_Test_Totals;
 
 end AZip_Common.Operations;

@@ -579,23 +579,24 @@ package body AZip_Common is
   function Has_Zip_archive_encrypted_entries (info : Zip.Zip_Info) return Boolean is
     use Zip;
     encrypted : Boolean := False;
-    procedure Detect_Encryption (
-      name             : String;  --  'name' is compressed entry's name
-      file_index       : Zip_Streams.ZS_Index_Type;
-      comp_size        : Zip_64_Data_Size_Type;
-      uncomp_size      : Zip_64_Data_Size_Type;
-      crc_32           : Interfaces.Unsigned_32;
-      date_time        : Time;
-      method           : PKZip_Format;
-      name_encoding    : Zip_Name_Encoding;
-      read_only        : Boolean;
-      encrypted_2_x    : Boolean; -- PKZip 2.x encryption
-      user_code        : in out Integer
-    )
+    procedure Detect_Encryption
+      (name                    : in     String;  --  'name' is compressed entry's name
+       file_index              : in     Zip_Streams.ZS_Index_Type;
+       comp_size               : in     Zip_64_Data_Size_Type;
+       uncomp_size             : in     Zip_64_Data_Size_Type;
+       crc_32                  : in     Interfaces.Unsigned_32;
+       date_time               : in     Time;
+       compression_format      : in     PKZip_Format;
+       compression_format_code : in     Natural;  --  Useful if format is unknown
+       name_encoding           : in     Zip_Name_Encoding;
+       read_only               : in     Boolean;
+       encrypted_2_x           : in     Boolean;  --  PKZip 2.x encryption
+       user_code               : in out Integer)
     is
-    pragma Unreferenced (
-      name, file_index, comp_size, uncomp_size, crc_32, date_time, method,
-      name_encoding, read_only, user_code);
+    pragma Unreferenced
+      (name, file_index, comp_size, uncomp_size, crc_32, date_time,
+       compression_format, compression_format_code,
+       name_encoding, read_only, user_code);
     begin
       encrypted := encrypted or encrypted_2_x;
     end Detect_Encryption;
